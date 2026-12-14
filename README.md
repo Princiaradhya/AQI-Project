@@ -55,3 +55,4 @@ AQI, comes in v3.
 3. `python prepare_data.py`
 4. `python -m streamlit run app.py`
 Note: the health advice is general guidance, not medical advice.****
+Supports 26 cities with comparison and ranking tabs."

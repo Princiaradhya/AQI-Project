@@ -44,3 +44,14 @@ AQI, comes in v3.
 - [ ] v3: AQI forecasting and alerts
 - [ ] v4: Explainability (SHAP) and trend analysis
 - [ ] v5: Live API data, multilingual interface and deployment
+- [ ] ## v2: Streamlit Dashboard
+- Select a date and see the AQI with its CPCB category and colour
+- Health advice for children, senior citizens, asthma patients and athletes
+- Pollutant values and AQI trend graph
+
+### How to run
+1. Download `city_day.csv` from Kaggle and place it in `data/`
+2. `pip install -r requirements.txt`
+3. `python prepare_data.py`
+4. `python -m streamlit run app.py`
+Note: the health advice is general guidance, not medical advice.****

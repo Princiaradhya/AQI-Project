@@ -1,3 +1,4 @@
+import joblib
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -8,6 +9,23 @@ st.set_page_config(page_title="AQI Dashboard", page_icon="🌫️", layout="wide
 @st.cache_data
 def load_data():
     return pd.read_csv("data/cities_clean.csv", parse_dates=["Date"])
+
+
+@st.cache_resource
+def load_model():
+    bundle = joblib.load("models/rf_nextday.joblib")
+    return bundle["model"], bundle["features"]
+
+
+def build_features(city_df):
+    # same steps as train_model.py
+    g = city_df[["Date", "AQI", "PM2.5", "PM10"]].set_index("Date").asfreq("D")
+    g[["AQI", "PM2.5", "PM10"]] = g[["AQI", "PM2.5", "PM10"]].interpolate(limit=3)
+    g["AQI_lag1"] = g["AQI"].shift(1)
+    g["AQI_lag2"] = g["AQI"].shift(2)
+    g["AQI_roll7"] = g["AQI"].rolling(7).mean()
+    g["Month"] = g.index.month
+    return g
 
 
 def get_category(aqi):
@@ -52,6 +70,7 @@ def get_advice(aqi, group):
 
 
 df = load_data()
+model, model_features = load_model()
 cities = sorted(df["City"].unique())
 
 st.title("🌫️ AQI Dashboard: India")
@@ -106,6 +125,38 @@ with tab1:
             value = row[p]
             c.metric(p, "N/A" if pd.isna(value) else f"{value:.1f}")
 
+        # ---------- Forecast for the next day ----------
+        st.subheader("🔮 Tomorrow's forecast")
+        feat = build_features(city_df)
+        ts = pd.Timestamp(date)
+        forecast = None
+        if ts in feat.index:
+            x = feat.loc[[ts], model_features]
+            if not x.isna().values.any():
+                forecast = float(model.predict(x)[0])
+
+        if forecast is None:
+            st.info("Not enough recent data to forecast for this date. Try another date.")
+        else:
+            f_label, f_color = get_category(forecast)
+            tomorrow = ts + pd.Timedelta(days=1)
+            actual = city_df[city_df["Date"] == tomorrow]
+
+            f1, f2 = st.columns(2)
+            f1.metric(f"Predicted AQI ({f_label})", f"{forecast:.0f}")
+            if actual.empty:
+                f2.metric("Actual AQI", "N/A")
+            else:
+                f2.metric("Actual AQI", f"{float(actual.iloc[0]['AQI']):.0f}")
+
+            if forecast >= 300:
+                st.error("🚨 ALERT: Very Poor or Severe air quality expected tomorrow. Avoid outdoor activity.")
+            elif forecast >= 200:
+                st.warning("⚠️ Poor air quality expected tomorrow. Take precautions.")
+            else:
+                st.success("✅ No severe pollution expected tomorrow.")
+            st.caption("Model: Random Forest trained on past data. Forecasts can be off, especially around sudden events.")
+
     st.subheader(f"AQI over time: {city}")
     st.plotly_chart(px.line(city_df, x="Date", y="AQI"))
 
@@ -118,9 +169,9 @@ with tab2:
         comp["Month"] = comp["Date"].dt.to_period("M").dt.to_timestamp()
         monthly = comp.groupby(["City", "Month"], as_index=False)["AQI"].mean()
         st.plotly_chart(
-    px.line(monthly, x="Month", y="AQI", color="City",
-            color_discrete_sequence=px.colors.qualitative.Bold)
-)
+            px.line(monthly, x="Month", y="AQI", color="City",
+                    color_discrete_sequence=px.colors.qualitative.Bold)
+        )
     else:
         st.info("Select at least one city.")
 

@@ -1,7 +1,8 @@
-import joblib
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+
+from forecast_model import get_model
 
 st.set_page_config(page_title="AQI Dashboard", page_icon="🌫️", layout="wide")
 
@@ -13,8 +14,7 @@ def load_data():
 
 @st.cache_resource
 def load_model():
-    bundle = joblib.load("models/rf_nextday.joblib")
-    return bundle["model"], bundle["features"]
+    return get_model()
 
 
 def build_features(city_df):
@@ -73,7 +73,7 @@ df = load_data()
 model, model_features = load_model()
 cities = sorted(df["City"].unique())
 
-st.title("🌫️ AQI Dashboard: India")
+st.title("📊 AQI Dashboard: India")
 st.caption("Data: CPCB via Kaggle (2015 to 2020). Health advice is general guidance, not medical advice.")
 
 # Sidebar

@@ -77,6 +77,7 @@ fig = px.bar(
     color="Direction",
     color_discrete_map={"Pushes AQI up": "#e53935", "Pushes AQI down": "#009966"},
 )
+fig.update_yaxes(categoryorder="array", categoryarray=contrib["Feature"].tolist())
 st.plotly_chart(fig)
 
 top = contrib.iloc[-1]

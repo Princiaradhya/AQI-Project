@@ -40,7 +40,7 @@ X_test, y_test = test[features], test["Target"]
 base_pred = test["AQI"]
 
 # Random Forest
-rf = RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1)
+rf = RandomForestRegressor(n_estimators=100, min_samples_leaf=5, random_state=42, n_jobs=-1)
 rf.fit(X_train, y_train)
 rf_pred = rf.predict(X_test)
 

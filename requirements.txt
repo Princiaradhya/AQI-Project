@@ -4,3 +4,4 @@ plotly
 matplotlib
 scikit-learn
 joblib
+shap
